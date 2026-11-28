@@ -16,15 +16,24 @@ export default function Navbar({
   return (
     <header className="sticky top-0 z-30 bg-[#0B2545] text-white shadow-md">
       <div className="max-w-3xl mx-auto px-4 py-3">
-        {/* Header Title & Tagline */}
+        {/* Header Logo, Title & Tagline */}
         <div className="flex items-center justify-between border-b border-[#134074]/60 pb-2.5">
-          <Link href="/" className="group block">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight uppercase font-serif text-white group-hover:text-[#00B4D8] transition-colors leading-none">
-              QC NEWS NOW
-            </h1>
-            <p className="text-[11px] text-[#00B4D8] tracking-widest font-semibold uppercase mt-0.5">
-              Fast. Accurate. Community. &bull; Novaliches & District 5
-            </p>
+          <Link href="/" className="group flex items-center gap-3">
+            <div className="overflow-hidden rounded-md bg-white p-0.5 shadow-sm border border-slate-200 flex-shrink-0">
+              <img
+                src="/logo.jpg"
+                alt="QC News Now Logo"
+                className="h-9 sm:h-10 w-auto object-contain"
+              />
+            </div>
+            <div>
+              <span className="text-xl sm:text-2xl font-black tracking-tight uppercase font-serif text-white group-hover:text-[#00B4D8] transition-colors leading-none block">
+                QC NEWS NOW
+              </span>
+              <p className="text-[10px] sm:text-[11px] text-[#00B4D8] tracking-widest font-semibold uppercase mt-0.5">
+                Fast. Accurate. Community. &bull; Novaliches & District 5
+              </p>
+            </div>
           </Link>
           <div className="text-right hidden sm:block">
             <span className="inline-block bg-[#134074] text-slate-200 text-[10px] font-mono px-2 py-0.5 rounded">

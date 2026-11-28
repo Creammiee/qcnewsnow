@@ -47,7 +47,7 @@ export default async function PostPage({
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       {/* Top Bar Header */}
-      <header className="bg-[#0B2545] text-white py-3 border-b border-[#134074]">
+      <header className="bg-[#0B2545] text-white py-2.5 border-b border-[#134074]">
         <div className="max-w-3xl mx-auto px-4 flex items-center justify-between">
           <Link
             href="/"
@@ -55,9 +55,16 @@ export default async function PostPage({
           >
             <ArrowLeft className="w-4 h-4" /> Back to News Feed
           </Link>
-          <span className="text-xs font-serif font-black tracking-tight text-white uppercase">
-            QC NEWS NOW
-          </span>
+          <Link href="/" className="flex items-center gap-2">
+            <img
+              src="/logo.jpg"
+              alt="QC News Now"
+              className="h-7 w-auto object-contain rounded bg-white p-0.5"
+            />
+            <span className="text-xs font-serif font-black tracking-tight text-white uppercase hidden sm:inline">
+              QC NEWS NOW
+            </span>
+          </Link>
         </div>
       </header>
 
