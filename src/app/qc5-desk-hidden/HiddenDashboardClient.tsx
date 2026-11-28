@@ -292,7 +292,7 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
               }`}
             >
               <Share2 className={`w-5 h-5 ${selectedType === 'embed' ? 'text-cyan-400' : 'text-indigo-600'}`} />
-              <span>Social Embed</span>
+              <span>Video & Social</span>
             </button>
 
             <button
@@ -560,12 +560,14 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
                   <div key={p.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 p-2 rounded-lg transition">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 mb-1.5">
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-900 text-white">
-                          {p.type}
-                        </span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${badgeColor}`}>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${badgeColor}`}>
                           {p.category}
                         </span>
+                        {p.type === 'embed' && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-900">
+                            Video/Media
+                          </span>
+                        )}
                         {p.barangay && (
                           <span className="text-[11px] text-slate-500 font-medium">
                             &bull; Brgy. {p.barangay}
