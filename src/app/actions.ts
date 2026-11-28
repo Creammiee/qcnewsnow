@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { createPost, deletePost } from '@/lib/storage';
 import { checkAuth, setAuthSession, clearAuthSession, verifyCredentials } from '@/lib/auth';
+import { formatMediaEmbed } from '@/lib/embedHelper';
 import { Category, PostType } from '@/types/news';
 
 export async function loginAction(formData: FormData) {
@@ -42,7 +43,8 @@ export async function createPostAction(formData: FormData) {
   const coverImage = (formData.get('coverImage') as string)?.trim() || '';
   const sourceUrl = (formData.get('sourceUrl') as string)?.trim() || '';
   const sourceName = (formData.get('sourceName') as string)?.trim() || '';
-  const embedHtml = (formData.get('embedHtml') as string)?.trim() || '';
+  const rawEmbed = (formData.get('embedHtml') as string)?.trim() || '';
+  const embedHtml = formatMediaEmbed(rawEmbed);
 
   if (!title) {
     return { success: false, error: 'Article headline is required.' };

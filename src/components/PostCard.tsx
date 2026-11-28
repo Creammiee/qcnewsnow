@@ -76,7 +76,7 @@ export default function PostCard({ post }: PostCardProps) {
     );
   }
 
-  // Type 2: Facebook / YouTube / Social Media Post (Clean, Professional Media Article)
+  // Type 2: Facebook Video / Reel / Media Post
   if (post.type === 'embed') {
     return (
       <article className="bg-white rounded-xl border border-slate-200 hover:border-slate-300 p-5 shadow-xs transition-all">
@@ -102,14 +102,14 @@ export default function PostCard({ post }: PostCardProps) {
         </Link>
 
         {post.summary && (
-          <p className="text-xs sm:text-sm text-slate-600 mb-3 leading-relaxed font-sans">
+          <p className="text-xs sm:text-sm text-slate-700 mb-3 leading-relaxed font-sans whitespace-pre-line">
             {post.summary}
           </p>
         )}
 
-        {/* Embedded Video / Media Container */}
+        {/* Video / Player Container */}
         {post.embedHtml && (
-          <div className="my-3 rounded-xl overflow-hidden border border-slate-200 bg-slate-900/5 p-1 flex justify-center shadow-inner">
+          <div className="my-3 rounded-xl overflow-hidden border border-slate-200 bg-slate-900/5 p-2 flex justify-center">
             {post.embedHtml.includes('<iframe') ? (
               <div
                 className="w-full flex justify-center"
@@ -118,24 +118,13 @@ export default function PostCard({ post }: PostCardProps) {
             ) : (
               <iframe
                 src={post.embedHtml}
-                className="w-full h-72 sm:h-80 rounded-lg"
+                className="w-full h-80 rounded-lg"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
             )}
           </div>
         )}
-
-        <div className="pt-2 flex items-center justify-between text-xs border-t border-slate-100">
-          <span className="text-slate-400 text-[11px]">District 5 Newsroom</span>
-          <Link
-            href={`/post/${post.slug}`}
-            className="font-bold text-[#134074] hover:text-[#00B4D8] transition text-xs flex items-center gap-1"
-          >
-            <span>Read Full Coverage</span>
-            <ArrowRight className="w-3 h-3" />
-          </Link>
-        </div>
       </article>
     );
   }

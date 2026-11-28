@@ -292,7 +292,7 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
               }`}
             >
               <Share2 className={`w-5 h-5 ${selectedType === 'embed' ? 'text-cyan-400' : 'text-indigo-600'}`} />
-              <span>Video & Social</span>
+              <span>Facebook / Video</span>
             </button>
 
             <button
@@ -406,22 +406,22 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
               </div>
             )}
 
-            {/* Format specific: Social Embed */}
+            {/* Format specific: Video / Facebook Post */}
             {selectedType === 'embed' && (
               <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-xl space-y-2">
                 <label className="block font-bold text-indigo-950 text-[11px]">
-                  Facebook, YouTube, or X Embed Code / URL <span className="text-red-600">*</span>
+                  Facebook Video / Reel link or YouTube link <span className="text-red-600">*</span>
                 </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   required
                   value={embedHtml}
                   onChange={(e) => setEmbedHtml(e.target.value)}
-                  placeholder="Paste embed code: <iframe src=...> or YouTube/Facebook embed link"
+                  placeholder="Paste Facebook link (https://www.facebook.com/reel/...) or YouTube link"
                   className="w-full p-2.5 bg-white border border-indigo-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
                 <p className="text-[10px] text-indigo-700">
-                  Supports Facebook post iframes, YouTube video embeds, or custom HTML snippets.
+                  You can paste direct Facebook Reels, Facebook Video URLs, or YouTube links. They will automatically format into a clean player.
                 </p>
               </div>
             )}
@@ -564,8 +564,8 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
                           {p.category}
                         </span>
                         {p.type === 'embed' && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-900">
-                            Video/Media
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-800">
+                            Video
                           </span>
                         )}
                         {p.barangay && (
