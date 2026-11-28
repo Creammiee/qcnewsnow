@@ -3,7 +3,6 @@
 import React from 'react';
 import Link from 'next/link';
 import { CATEGORIES, Category } from '@/types/news';
-import { Lock } from 'lucide-react';
 
 interface NavbarProps {
   selectedCategory: Category;
@@ -17,7 +16,7 @@ export default function Navbar({
   return (
     <header className="sticky top-0 z-30 bg-[#0B2545] text-white shadow-md">
       <div className="max-w-3xl mx-auto px-4 py-3">
-        {/* Header Transparent Logo & Tagline */}
+        {/* Header Transparent Logo & Tagline — Clean Public View */}
         <div className="flex items-center justify-between border-b border-[#134074]/60 pb-2.5">
           <Link href="/" className="group flex items-center gap-3">
             <img
@@ -35,18 +34,10 @@ export default function Navbar({
             </div>
           </Link>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-block bg-[#134074] text-slate-200 text-[10px] font-mono px-2 py-0.5 rounded">
+          <div className="text-right">
+            <span className="inline-block bg-[#134074] text-slate-200 text-[10px] font-mono px-2 py-0.5 rounded">
               Quezon City, PH
             </span>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#134074] hover:bg-[#00B4D8] hover:text-slate-950 text-white text-xs font-bold rounded-lg transition"
-              title="Admin Portal"
-            >
-              <Lock className="w-3 h-3" />
-              <span>Admin</span>
-            </Link>
           </div>
         </div>
 

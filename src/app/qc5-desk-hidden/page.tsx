@@ -1,19 +1,18 @@
 import React from 'react';
-import { redirect } from 'next/navigation';
 import { checkAuth } from '@/lib/auth';
 import { getPosts } from '@/lib/storage';
-import AdminDashboardClient from './AdminDashboardClient';
+import HiddenLoginForm from './HiddenLoginForm';
+import HiddenDashboardClient from './HiddenDashboardClient';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminPage() {
+export default async function HiddenAdminPage() {
   const isAuthed = await checkAuth();
 
   if (!isAuthed) {
-    redirect('/admin/login');
+    return <HiddenLoginForm />;
   }
 
   const posts = await getPosts();
-
-  return <AdminDashboardClient initialPosts={posts} />;
+  return <HiddenDashboardClient initialPosts={posts} />;
 }

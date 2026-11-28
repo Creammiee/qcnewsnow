@@ -18,7 +18,6 @@ import {
   PlusCircle,
   BarChart3,
   MapPin,
-  Clock,
   Radio,
   Image as ImageIcon,
   Eye,
@@ -51,7 +50,7 @@ const PRESET_IMAGES = [
   },
 ];
 
-export default function AdminDashboardClient({ initialPosts }: Props) {
+export default function HiddenDashboardClient({ initialPosts }: Props) {
   const router = useRouter();
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const [selectedType, setSelectedType] = useState<PostType>('article');
@@ -145,7 +144,6 @@ export default function AdminDashboardClient({ initialPosts }: Props) {
 
   const handleLogout = async () => {
     await logoutAction();
-    router.push('/admin/login');
     router.refresh();
   };
 
@@ -167,10 +165,10 @@ export default function AdminDashboardClient({ initialPosts }: Props) {
               <div className="flex items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-cyan-400 bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-500/30">
                   <Radio className="w-3 h-3 text-cyan-400 animate-pulse" />
-                  Live Newsroom CMS
+                  Hidden Operations Desk
                 </span>
                 <span className="text-[11px] text-slate-400 font-medium">
-                  &bull; District 5 Desk
+                  &bull; District 5 Newsroom
                 </span>
               </div>
             </div>
@@ -184,7 +182,7 @@ export default function AdminDashboardClient({ initialPosts }: Props) {
               className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg border border-slate-700 transition flex items-center gap-1.5 shadow-xs"
             >
               <Eye className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Live Feed</span>
+              <span>View Public Feed</span>
               <ExternalLink className="w-3 h-3 text-slate-400" />
             </Link>
             <button

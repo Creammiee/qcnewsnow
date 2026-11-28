@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import PostCard from '@/components/PostCard';
 import { Post, Category } from '@/types/news';
-import { Newspaper, PenTool } from 'lucide-react';
+import { Newspaper, Bell } from 'lucide-react';
 
 interface Props {
   initialPosts: Post[];
@@ -33,21 +32,18 @@ export default function HomePageClient({ initialPosts }: Props) {
             <div className="w-14 h-14 rounded-full bg-blue-50 text-[#0B2545] flex items-center justify-center mx-auto">
               <Newspaper className="w-7 h-7 text-[#134074]" />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1.5 max-w-sm mx-auto">
               <h2 className="text-xl font-serif font-black text-[#0B2545]">
                 No News Articles Published Yet
               </h2>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Dummy news has been cleared. Log in to the Admin Dashboard to write and publish your first local news update.
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Stay tuned for real-time community reports, traffic advisories, and local government updates across Novaliches and District 5.
               </p>
             </div>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0B2545] hover:bg-[#134074] text-white text-xs font-bold rounded-xl transition shadow-xs"
-            >
-              <PenTool className="w-4 h-4 text-[#00B4D8]" />
-              <span>Post Your First Article</span>
-            </Link>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-[11px] font-medium">
+              <Bell className="w-3.5 h-3.5 text-[#00B4D8]" />
+              <span>Monitoring live district channels</span>
+            </div>
           </div>
         ) : filteredPosts.length === 0 ? (
           <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500 my-6">

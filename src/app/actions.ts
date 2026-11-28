@@ -23,14 +23,14 @@ export async function loginAction(formData: FormData) {
 
 export async function logoutAction() {
   await clearAuthSession();
-  revalidatePath('/admin');
+  revalidatePath('/qc5-desk-hidden');
   return { success: true };
 }
 
 export async function createPostAction(formData: FormData) {
   const isAuthed = await checkAuth();
   if (!isAuthed) {
-    return { success: false, error: 'Unauthorized. Please log in as admin.' };
+    return { success: false, error: 'Unauthorized. Please log in.' };
   }
 
   const title = (formData.get('title') as string)?.trim();
@@ -71,7 +71,7 @@ export async function createPostAction(formData: FormData) {
     });
 
     revalidatePath('/');
-    revalidatePath('/admin');
+    revalidatePath('/qc5-desk-hidden');
     return { success: true, slug };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to save post.' };
@@ -87,7 +87,7 @@ export async function deletePostAction(id: string) {
   try {
     await deletePost(id);
     revalidatePath('/');
-    revalidatePath('/admin');
+    revalidatePath('/qc5-desk-hidden');
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to delete post.' };
