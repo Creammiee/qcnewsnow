@@ -113,20 +113,22 @@ export default function HiddenAdminPage() {
       <div className="bg-[#0B2545] text-white px-4 py-3.5 border-b border-[#134074]">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img
-              src="/logo.jpg"
-              alt="QC News Now Logo"
-              className="h-9 w-auto object-contain rounded bg-white p-0.5"
-            />
-            <div>
+            <Link href="/">
+              <img
+                src="/logo-white.png"
+                alt="QC News Now Logo"
+                className="h-8 w-auto object-contain hover:opacity-90 transition"
+              />
+            </Link>
+            <div className="border-l border-white/20 pl-3">
               <div className="flex items-center gap-2">
                 <span className="bg-[#00B4D8] text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase">
                   Hidden Desk
                 </span>
                 <span className="text-xs text-slate-300">Unlinked Operations Route</span>
               </div>
-              <h1 className="text-lg font-serif font-black text-white mt-0.5">
-                QC News Now Publisher
+              <h1 className="text-sm font-semibold text-white mt-0.5">
+                Newsroom Publisher & Manager
               </h1>
             </div>
           </div>

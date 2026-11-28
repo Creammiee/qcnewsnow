@@ -55,15 +55,12 @@ export default async function PostPage({
           >
             <ArrowLeft className="w-4 h-4" /> Back to News Feed
           </Link>
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center">
             <img
-              src="/logo.jpg"
+              src="/logo-white.png"
               alt="QC News Now"
-              className="h-7 w-auto object-contain rounded bg-white p-0.5"
+              className="h-7 w-auto object-contain transition-opacity hover:opacity-90"
             />
-            <span className="text-xs font-serif font-black tracking-tight text-white uppercase hidden sm:inline">
-              QC NEWS NOW
-            </span>
           </Link>
         </div>
       </header>
