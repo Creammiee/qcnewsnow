@@ -1,20 +1,36 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createPost, deletePost } from '@/lib/supabase';
+import { createPost, deletePost } from '@/lib/storage';
+import { checkAuth, setAuthSession, clearAuthSession, verifyCredentials } from '@/lib/auth';
 import { Category, PostType } from '@/types/news';
 
-const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || 'qc5-desk-secret-key-2026';
+export async function loginAction(formData: FormData) {
+  const username = (formData.get('username') as string)?.trim();
+  const password = (formData.get('password') as string)?.trim();
 
-function validateSecret(key?: string | null): boolean {
-  if (!key) return false;
-  return key === ADMIN_SECRET || key === 'qc5-desk-secret-key-2026';
+  if (!username || !password) {
+    return { success: false, error: 'Please enter both username and password.' };
+  }
+
+  if (verifyCredentials(username, password)) {
+    await setAuthSession();
+    return { success: true };
+  }
+
+  return { success: false, error: 'Invalid username or password.' };
+}
+
+export async function logoutAction() {
+  await clearAuthSession();
+  revalidatePath('/admin');
+  return { success: true };
 }
 
 export async function createPostAction(formData: FormData) {
-  const secretKey = formData.get('secretKey') as string;
-  if (!validateSecret(secretKey)) {
-    return { success: false, error: 'Unauthorized: Invalid admin key.' };
+  const isAuthed = await checkAuth();
+  if (!isAuthed) {
+    return { success: false, error: 'Unauthorized. Please log in as admin.' };
   }
 
   const title = (formData.get('title') as string)?.trim();
@@ -29,10 +45,10 @@ export async function createPostAction(formData: FormData) {
   const embedHtml = (formData.get('embedHtml') as string)?.trim() || '';
 
   if (!title) {
-    return { success: false, error: 'Title is required.' };
+    return { success: false, error: 'Article headline is required.' };
   }
 
-  // Generate clean slug
+  // Generate URL-friendly slug
   const baseSlug = title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -44,10 +60,10 @@ export async function createPostAction(formData: FormData) {
       slug,
       type,
       title,
-      summary,
-      content,
+      summary: summary || undefined,
+      content: content || undefined,
       category,
-      barangay,
+      barangay: barangay || undefined,
       coverImage: coverImage || undefined,
       sourceUrl: sourceUrl || undefined,
       sourceName: sourceName || undefined,
@@ -55,22 +71,23 @@ export async function createPostAction(formData: FormData) {
     });
 
     revalidatePath('/');
-    revalidatePath('/qc5-desk-hidden');
+    revalidatePath('/admin');
     return { success: true, slug };
   } catch (err: any) {
-    return { success: false, error: err?.message || 'Failed to publish post.' };
+    return { success: false, error: err?.message || 'Failed to save post.' };
   }
 }
 
-export async function deletePostAction(id: string, secretKey: string) {
-  if (!validateSecret(secretKey)) {
+export async function deletePostAction(id: string) {
+  const isAuthed = await checkAuth();
+  if (!isAuthed) {
     return { success: false, error: 'Unauthorized.' };
   }
 
   try {
     await deletePost(id);
     revalidatePath('/');
-    revalidatePath('/qc5-desk-hidden');
+    revalidatePath('/admin');
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to delete post.' };

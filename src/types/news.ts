@@ -18,10 +18,10 @@ export interface Post {
   summary?: string;
   content?: string;
   category: Category;
-  barangay?: string; // e.g. Fairview, Novaliches Proper, Lagro, Commonwealth
+  barangay?: string;
   coverImage?: string;
-  sourceUrl?: string; // For link posts
-  sourceName?: string; // e.g. "QC Government", "MMDA", "Rappler"
-  embedHtml?: string; // Raw iframe or social embed url
+  sourceUrl?: string;
+  sourceName?: string;
+  embedHtml?: string;
   createdAt: string;
 }

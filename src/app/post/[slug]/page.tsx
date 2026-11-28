@@ -1,16 +1,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getPostBySlug, getPosts } from '@/lib/supabase';
+import { getPostBySlug } from '@/lib/storage';
 import { Clock, MapPin, ArrowLeft, ExternalLink } from 'lucide-react';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
-
-export async function generateStaticParams() {
-  const posts = await getPosts();
-  return posts.map((p) => ({ slug: p.slug }));
-}
 
 export async function generateMetadata({
   params,
@@ -18,7 +13,7 @@ export async function generateMetadata({
   params: { slug: string };
 }): Promise<Metadata> {
   const post = await getPostBySlug(params.slug);
-  if (!post) return { title: 'Post Not Found - QC News Now' };
+  if (!post) return { title: 'Article Not Found - QC News Now' };
 
   return {
     title: `${post.title} - QC News Now`,
