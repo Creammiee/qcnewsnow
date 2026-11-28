@@ -16,11 +16,40 @@ import {
   CheckCircle,
   AlertCircle,
   PlusCircle,
+  BarChart3,
+  MapPin,
+  Clock,
+  Radio,
+  Image as ImageIcon,
+  Eye,
 } from 'lucide-react';
 
 interface Props {
   initialPosts: Post[];
 }
+
+const PRESET_IMAGES = [
+  {
+    name: 'MRT / Quirino Hwy',
+    url: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=80',
+  },
+  {
+    name: 'Commonwealth Traffic',
+    url: 'https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=1200&q=80',
+  },
+  {
+    name: 'Hospital / Health',
+    url: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80',
+  },
+  {
+    name: 'River / Flood Sensor',
+    url: 'https://images.unsplash.com/photo-1514565131-fce0801e5785?auto=format&fit=crop&w=1200&q=80',
+  },
+  {
+    name: 'City Hall / Office',
+    url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80',
+  },
+];
 
 export default function AdminDashboardClient({ initialPosts }: Props) {
   const router = useRouter();
@@ -42,6 +71,12 @@ export default function AdminDashboardClient({ initialPosts }: Props) {
   const [sourceUrl, setSourceUrl] = useState('');
   const [sourceName, setSourceName] = useState('');
   const [embedHtml, setEmbedHtml] = useState('');
+
+  // Metrics
+  const totalCount = posts.length;
+  const d5Count = posts.filter((p) => p.category === 'District 5').length;
+  const trafficCount = posts.filter((p) => p.category === 'Traffic').length;
+  const cityHallCount = posts.filter((p) => p.category === 'City Hall').length;
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +100,7 @@ export default function AdminDashboardClient({ initialPosts }: Props) {
       if (res.success) {
         setStatusMessage({
           type: 'success',
-          text: `Article published successfully to the news feed!`,
+          text: `Post published successfully! It is now live on the public feed.`,
         });
         // Reset form
         setTitle('');
@@ -93,7 +128,7 @@ export default function AdminDashboardClient({ initialPosts }: Props) {
   };
 
   const handleDelete = async (id: string, postTitle: string) => {
-    if (!window.confirm(`Delete article: "${postTitle}"?`)) return;
+    if (!window.confirm(`Are you sure you want to delete this article?\n\n"${postTitle}"`)) return;
 
     try {
       const res = await deletePostAction(id);
@@ -115,140 +150,194 @@ export default function AdminDashboardClient({ initialPosts }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 pb-16">
-      {/* Top Admin Header */}
-      <header className="bg-[#0B2545] text-white px-4 py-3.5 border-b border-[#134074]">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
+    <div className="min-h-screen bg-slate-100 text-slate-900 pb-20">
+      {/* Top Newsroom Masthead Header */}
+      <header className="bg-slate-900 text-white border-b-2 border-cyan-500 shadow-lg sticky top-0 z-40">
+        <div className="max-w-5xl mx-auto px-4 py-3 sm:py-3.5 flex flex-wrap items-center justify-between gap-3">
+          {/* Logo & Bureau Info */}
           <div className="flex items-center gap-3">
             <Link href="/" title="Go to public news">
               <img
                 src="/logo-white.png"
                 alt="QC News Now"
-                className="h-8 w-auto object-contain hover:opacity-90 transition"
+                className="h-9 w-auto object-contain hover:opacity-90 transition"
               />
             </Link>
-            <div className="border-l border-white/20 pl-3">
-              <span className="text-xs font-bold text-white uppercase block leading-none">
-                Newsroom Admin
-              </span>
-              <span className="text-[10px] text-[#00B4D8] font-mono leading-none">
-                Authorized Editor Session
-              </span>
+            <div className="border-l border-slate-700 pl-3 hidden sm:block">
+              <div className="flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-cyan-400 bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-500/30">
+                  <Radio className="w-3 h-3 text-cyan-400 animate-pulse" />
+                  Live Newsroom CMS
+                </span>
+                <span className="text-[11px] text-slate-400 font-medium">
+                  &bull; District 5 Desk
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Quick Actions */}
+          <div className="flex items-center gap-2.5">
             <Link
               href="/"
               target="_blank"
-              className="px-3 py-1.5 bg-[#134074] hover:bg-slate-700 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5"
+              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg border border-slate-700 transition flex items-center gap-1.5 shadow-xs"
             >
-              <span>View News</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <Eye className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Live Feed</span>
+              <ExternalLink className="w-3 h-3 text-slate-400" />
             </Link>
             <button
               onClick={handleLogout}
-              className="px-3 py-1.5 bg-red-950/80 hover:bg-red-900 text-red-200 text-xs font-semibold rounded-lg transition flex items-center gap-1"
+              className="px-3 py-1.5 bg-red-950/90 hover:bg-red-900 text-red-200 text-xs font-bold rounded-lg border border-red-800 transition flex items-center gap-1 shadow-xs cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Log Out</span>
+              <span>Sign Out</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-8 space-y-8">
-        {/* Composer Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
-          <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+      <main className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+        {/* Newsroom Metric Counters */}
+        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center flex-shrink-0">
+              <FileText className="w-5 h-5 text-blue-700" />
+            </div>
             <div>
-              <h2 className="text-lg font-serif font-black text-[#0B2545]">
-                Publish New News Post
-              </h2>
-              <p className="text-xs text-slate-500">
-                Posts are saved directly to local storage and update immediately in the news feed.
-              </p>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total Articles</p>
+              <p className="text-2xl font-black text-slate-900 leading-tight">{totalCount}</p>
             </div>
           </div>
 
-          {/* Post Type Selector Tabs */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0">
+              <MapPin className="w-5 h-5 text-emerald-700" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">District 5</p>
+              <p className="text-2xl font-black text-slate-900 leading-tight">{d5Count}</p>
+            </div>
+          </div>
+
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center flex-shrink-0">
+              <Zap className="w-5 h-5 text-amber-700" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Traffic & Alerts</p>
+              <p className="text-2xl font-black text-slate-900 leading-tight">{trafficCount}</p>
+            </div>
+          </div>
+
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-purple-100 text-purple-800 flex items-center justify-center flex-shrink-0">
+              <BarChart3 className="w-5 h-5 text-purple-700" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">City Hall Posts</p>
+              <p className="text-2xl font-black text-slate-900 leading-tight">{cityHallCount}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Main Post Publisher Card */}
+        <section className="bg-white rounded-2xl border border-slate-300 shadow-md p-6 sm:p-8">
+          <div className="border-b border-slate-200 pb-4 mb-6">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-6 bg-blue-700 rounded-sm"></span>
+              <h2 className="text-xl font-serif font-black text-slate-900">
+                Compose & Publish News
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              Select a post format below. Articles are saved locally to <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono text-[11px]">src/data/posts.json</code> and appear immediately in the feed.
+            </p>
+          </div>
+
+          {/* Form Type Tab Switcher */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
             <button
               type="button"
               onClick={() => setSelectedType('article')}
-              className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition ${
+              className={`p-3.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center gap-1.5 transition cursor-pointer ${
                 selectedType === 'article'
-                  ? 'bg-[#0B2545] text-white border-[#0B2545] shadow-xs'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  ? 'bg-blue-900 text-white border-blue-900 shadow-md ring-2 ring-blue-300'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
               }`}
             >
-              <FileText className="w-4 h-4" />
+              <FileText className={`w-5 h-5 ${selectedType === 'article' ? 'text-cyan-400' : 'text-blue-600'}`} />
               <span>Full Article</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSelectedType('link')}
-              className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition ${
+              className={`p-3.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center gap-1.5 transition cursor-pointer ${
                 selectedType === 'link'
-                  ? 'bg-[#0B2545] text-white border-[#0B2545] shadow-xs'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  ? 'bg-sky-900 text-white border-sky-900 shadow-md ring-2 ring-sky-300'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
               }`}
             >
-              <Link2 className="w-4 h-4" />
+              <Link2 className={`w-5 h-5 ${selectedType === 'link' ? 'text-cyan-400' : 'text-sky-600'}`} />
               <span>Link Post</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSelectedType('embed')}
-              className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition ${
+              className={`p-3.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center gap-1.5 transition cursor-pointer ${
                 selectedType === 'embed'
-                  ? 'bg-[#0B2545] text-white border-[#0B2545] shadow-xs'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  ? 'bg-indigo-900 text-white border-indigo-900 shadow-md ring-2 ring-indigo-300'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
               }`}
             >
-              <Share2 className="w-4 h-4" />
+              <Share2 className={`w-5 h-5 ${selectedType === 'embed' ? 'text-cyan-400' : 'text-indigo-600'}`} />
               <span>Social Embed</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSelectedType('quick')}
-              className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition ${
+              className={`p-3.5 rounded-xl border-2 text-xs font-bold flex flex-col items-center gap-1.5 transition cursor-pointer ${
                 selectedType === 'quick'
-                  ? 'bg-[#0B2545] text-white border-[#0B2545] shadow-xs'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  ? 'bg-amber-900 text-white border-amber-900 shadow-md ring-2 ring-amber-300'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
               }`}
             >
-              <Zap className="w-4 h-4" />
+              <Zap className={`w-5 h-5 ${selectedType === 'quick' ? 'text-amber-300' : 'text-amber-600'}`} />
               <span>Quick Advisory</span>
             </button>
           </div>
 
           {/* Form */}
           <form onSubmit={handlePublish} className="space-y-4 text-xs font-sans">
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">
-                Headline / Title <span className="text-red-500">*</span>
+            {/* Headline */}
+            <div className="space-y-1">
+              <label className="block font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                Headline / Title <span className="text-red-600">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Quezon City Engineering Completes Road Repair Along Quirino Hwy..."
-                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
+                placeholder="e.g. Novaliches District Center Extends Night Counters to 8 PM..."
+                className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
               />
             </div>
 
+            {/* Category and Barangay */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Category</label>
+              <div className="space-y-1">
+                <label className="block font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                  Category <span className="text-red-600">*</span>
+                </label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as Category)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
                 >
                   {CATEGORIES.filter((c) => c !== 'All').map((c) => (
                     <option key={c} value={c}>
@@ -258,215 +347,271 @@ export default function AdminDashboardClient({ initialPosts }: Props) {
                 </select>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Barangay / Area</label>
+              <div className="space-y-1">
+                <label className="block font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                  Barangay / Coverage Area
+                </label>
                 <input
                   type="text"
                   value={barangay}
                   onChange={(e) => setBarangay(e.target.value)}
                   placeholder="e.g. Novaliches Proper, Fairview, Greater Lagro, San Bartolome"
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">
-                Short Summary / Deck (1-2 sentences)
+            {/* Summary Deck */}
+            <div className="space-y-1">
+              <label className="block font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                Summary Deck (1-2 sentences shown on card)
               </label>
               <textarea
                 rows={2}
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
-                placeholder="Brief summary that appears on the feed card..."
-                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
+                placeholder="Brief excerpt that summarizes the story..."
+                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
               />
             </div>
 
-            {/* Link Post specific fields */}
+            {/* Format specific: Link Post */}
             {selectedType === 'link' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-blue-50/60 rounded-xl border border-blue-200">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Source Link URL <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="url"
-                    required
-                    value={sourceUrl}
-                    onChange={(e) => setSourceUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#00B4D8]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Source Outlet / Authority Name
-                  </label>
-                  <input
-                    type="text"
-                    value={sourceName}
-                    onChange={(e) => setSourceName(e.target.value)}
-                    placeholder="e.g. Quezon City LGU, MMDA, DOTr"
-                    className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#00B4D8]"
-                  />
+              <div className="p-4 bg-sky-50 border border-sky-200 rounded-xl space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-sky-950 mb-1 text-[11px]">
+                      Source Target URL <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      type="url"
+                      required
+                      value={sourceUrl}
+                      onChange={(e) => setSourceUrl(e.target.value)}
+                      placeholder="https://..."
+                      className="w-full p-2 bg-white border border-sky-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-sky-950 mb-1 text-[11px]">
+                      Source Publisher / Authority Name
+                    </label>
+                    <input
+                      type="text"
+                      value={sourceName}
+                      onChange={(e) => setSourceName(e.target.value)}
+                      placeholder="e.g. Quezon City LGU, MMDA, DOTr"
+                      className="w-full p-2 bg-white border border-sky-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    />
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* Embed specific field */}
+            {/* Format specific: Social Embed */}
             {selectedType === 'embed' && (
-              <div className="p-3 bg-cyan-50/60 rounded-xl border border-cyan-200">
-                <label className="block font-bold text-slate-700 mb-1">
-                  Facebook, YouTube, or X Embed Code / URL <span className="text-red-500">*</span>
+              <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-xl space-y-2">
+                <label className="block font-bold text-indigo-950 text-[11px]">
+                  Facebook, YouTube, or X Embed Code / URL <span className="text-red-600">*</span>
                 </label>
                 <textarea
                   rows={3}
                   required
                   value={embedHtml}
                   onChange={(e) => setEmbedHtml(e.target.value)}
-                  placeholder="Paste embed iframe (<iframe src=...>) or embed link..."
-                  className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#00B4D8]"
+                  placeholder="Paste embed code: <iframe src=...> or YouTube/Facebook embed link"
+                  className="w-full p-2.5 bg-white border border-indigo-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                <p className="text-[10px] text-indigo-700">
+                  Supports Facebook post iframes, YouTube video embeds, or custom HTML snippets.
+                </p>
               </div>
             )}
 
-            {/* Full article body */}
+            {/* Format specific: Full Article */}
             {selectedType === 'article' && (
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Full Article Body <span className="text-red-500">*</span>
+              <div className="space-y-1">
+                <label className="block font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                  Full Article Body <span className="text-red-600">*</span>
                 </label>
                 <textarea
-                  rows={6}
+                  rows={7}
                   required
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Type the full news article here. Separate paragraphs with an empty line..."
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg text-sm font-serif text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
+                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-serif text-slate-900 leading-relaxed focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
                 />
+                <p className="text-[10px] text-slate-500">
+                  Tip: Press Enter twice between paragraphs to automatically structure the reader view.
+                </p>
               </div>
             )}
 
-            {/* Quick alert text */}
+            {/* Format specific: Quick Advisory */}
             {selectedType === 'quick' && (
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Quick Advisory Note <span className="text-red-500">*</span>
+              <div className="space-y-1">
+                <label className="block font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                  Advisory Text <span className="text-red-600">*</span>
                 </label>
                 <textarea
                   rows={3}
                   required
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  placeholder="Short real-time notice or traffic advisory..."
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#00B4D8]"
+                  placeholder="Short real-time notice, flood alert, or road closure..."
+                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
                 />
               </div>
             )}
 
-            {/* Optional cover image */}
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">
-                Featured Cover Image URL (optional)
-              </label>
+            {/* Featured Image input + Presets */}
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-blue-600" />
+                  Featured Image URL (optional)
+                </label>
+                <span className="text-[10px] text-slate-500">Paste URL or click a local preset below:</span>
+              </div>
+
               <input
                 type="url"
                 value={coverImage}
                 onChange={(e) => setCoverImage(e.target.value)}
                 placeholder="https://..."
-                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#00B4D8]"
+                className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
+
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                <span className="text-[10px] font-semibold text-slate-500 self-center">Presets:</span>
+                {PRESET_IMAGES.map((preset) => (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    onClick={() => setCoverImage(preset.url)}
+                    className="text-[10px] font-medium px-2 py-0.5 rounded bg-white border border-slate-300 hover:border-blue-600 text-slate-700 hover:text-blue-700 transition cursor-pointer"
+                  >
+                    {preset.name}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Status alert message */}
+            {/* Status alerts */}
             {statusMessage && (
               <div
-                className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
+                className={`p-3.5 rounded-xl text-xs flex items-center gap-2.5 font-medium ${
                   statusMessage.type === 'success'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                    : 'bg-red-50 text-red-800 border border-red-200'
+                    ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                    : 'bg-red-100 text-red-900 border border-red-300'
                 }`}
               >
                 {statusMessage.type === 'success' ? (
-                  <CheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-600" />
+                  <CheckCircle className="w-4 h-4 text-emerald-700 flex-shrink-0" />
                 ) : (
-                  <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600" />
+                  <AlertCircle className="w-4 h-4 text-red-700 flex-shrink-0" />
                 )}
                 <span>{statusMessage.text}</span>
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-2.5 px-4 bg-[#0B2545] hover:bg-[#134074] text-white font-bold rounded-xl transition text-xs shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              <PlusCircle className="w-4 h-4 text-[#00B4D8]" />
-              <span>{isSubmitting ? 'Saving to local storage...' : 'Publish Post Now'}</span>
-            </button>
+            {/* Submit button */}
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-3 px-6 bg-slate-900 hover:bg-blue-900 text-white font-black rounded-xl transition text-sm shadow-md flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer active:scale-98"
+              >
+                <PlusCircle className="w-4 h-4 text-cyan-400" />
+                <span>{isSubmitting ? 'Publishing to Local Storage...' : 'Publish Article to News Feed'}</span>
+              </button>
+            </div>
           </form>
-        </div>
+        </section>
 
-        {/* Existing Posts Manager */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
-          <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+        {/* Published Posts Registry */}
+        <section className="bg-white rounded-2xl border border-slate-300 shadow-md p-6 sm:p-8">
+          <div className="flex items-center justify-between mb-4 border-b border-slate-200 pb-3">
             <div>
-              <h2 className="text-lg font-serif font-black text-[#0B2545]">
-                Published Articles ({posts.length})
+              <h2 className="text-lg font-serif font-black text-slate-900">
+                Published Articles Archive ({posts.length})
               </h2>
               <p className="text-xs text-slate-500">
-                All posts stored locally in <code className="font-mono text-slate-700">src/data/posts.json</code>
+                All posts stored locally on disk in <code className="font-mono text-slate-700 font-bold">src/data/posts.json</code>
               </p>
             </div>
           </div>
 
           {posts.length === 0 ? (
-            <div className="text-center py-8 text-slate-400 text-xs italic">
-              No news articles published yet. Use the form above to add your first post!
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 text-center text-slate-500 space-y-2">
+              <p className="text-sm font-bold text-slate-700">No articles currently in local storage.</p>
+              <p className="text-xs text-slate-500">
+                Use the form above to compose and publish your first article.
+              </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
-              {posts.map((p) => (
-                <div key={p.id} className="py-3.5 flex items-center justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-1 text-[10px]">
-                      <span className="font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
-                        {p.type}
-                      </span>
-                      <span className="text-[#134074] font-semibold">{p.category}</span>
-                      {p.barangay && <span className="text-slate-400">&bull; {p.barangay}</span>}
-                    </div>
-                    <h3 className="font-serif font-bold text-sm text-slate-900 truncate">
-                      {p.title}
-                    </h3>
-                    <p className="text-[11px] text-slate-400 font-mono">
-                      /{p.slug} &bull; {new Date(p.createdAt).toLocaleDateString()}
-                    </p>
-                  </div>
+            <div className="divide-y divide-slate-200">
+              {posts.map((p) => {
+                let badgeColor = 'bg-blue-100 text-blue-900';
+                if (p.category === 'Traffic') badgeColor = 'bg-amber-100 text-amber-900';
+                if (p.category === 'City Hall') badgeColor = 'bg-purple-100 text-purple-900';
+                if (p.category === 'District 5') badgeColor = 'bg-emerald-100 text-emerald-900';
 
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <Link
-                      href={`/post/${p.slug}`}
-                      target="_blank"
-                      className="p-1.5 text-slate-400 hover:text-slate-700 rounded hover:bg-slate-100 transition"
-                      title="View Article"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                    </Link>
-                    <button
-                      onClick={() => handleDelete(p.id, p.title)}
-                      className="p-1.5 text-red-500 hover:text-red-700 rounded hover:bg-red-50 transition"
-                      title="Delete post"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                return (
+                  <div key={p.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 p-2 rounded-lg transition">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-900 text-white">
+                          {p.type}
+                        </span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${badgeColor}`}>
+                          {p.category}
+                        </span>
+                        {p.barangay && (
+                          <span className="text-[11px] text-slate-500 font-medium">
+                            &bull; Brgy. {p.barangay}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="font-serif font-black text-base text-slate-900 line-clamp-1">
+                        {p.title}
+                      </h3>
+
+                      <p className="text-[11px] text-slate-500 font-mono mt-0.5 flex items-center gap-2">
+                        <span>slug: /{p.slug}</span>
+                        <span>&bull;</span>
+                        <span>{new Date(p.createdAt).toLocaleDateString()}</span>
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
+                      <Link
+                        href={`/post/${p.slug}`}
+                        target="_blank"
+                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-300 transition flex items-center gap-1"
+                        title="View Live Article"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-blue-600" />
+                        <span>View</span>
+                      </Link>
+
+                      <button
+                        onClick={() => handleDelete(p.id, p.title)}
+                        className="px-3 py-1.5 bg-red-50 hover:bg-red-600 text-red-700 hover:text-white text-xs font-bold rounded-lg border border-red-200 hover:border-red-600 transition flex items-center gap-1 cursor-pointer"
+                        title="Delete from local storage"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
-        </div>
+        </section>
       </main>
     </div>
   );
