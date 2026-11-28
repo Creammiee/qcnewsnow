@@ -1,83 +1,27 @@
-export type Barangay =
-  | 'All Barangays'
-  | 'District-wide'
-  | 'Bagbag'
-  | 'Capri'
-  | 'Fairview'
-  | 'Greater Lagro'
-  | 'Gulod'
-  | 'Kaligayahan'
-  | 'Nagkaisang Nayon'
-  | 'North Fairview'
-  | 'Novaliches Proper'
-  | 'Pasong Putik Proper'
-  | 'San Agustin'
-  | 'San Bartolome'
-  | 'Santa Lucia'
-  | 'Santa Monica';
+export type PostType = 'article' | 'link' | 'embed' | 'quick';
 
-export const D5_BARANGAYS: Barangay[] = [
-  'Bagbag',
-  'Capri',
-  'Fairview',
-  'Greater Lagro',
-  'Gulod',
-  'Kaligayahan',
-  'Nagkaisang Nayon',
-  'North Fairview',
-  'Novaliches Proper',
-  'Pasong Putik Proper',
-  'San Agustin',
-  'San Bartolome',
-  'Santa Lucia',
-  'Santa Monica',
-];
-
-export type Category =
-  | 'All'
-  | 'Governance & City Hall'
-  | 'Traffic & Infrastructure'
-  | 'Community & Barangay'
-  | 'Health & Safety'
-  | 'Public Works & Flood'
-  | 'Education & Youth'
-  | 'Business & Economy';
+export type Category = 'All' | 'District 5' | 'Traffic' | 'City Hall' | 'Community';
 
 export const CATEGORIES: Category[] = [
-  'Governance & City Hall',
-  'Traffic & Infrastructure',
-  'Community & Barangay',
-  'Health & Safety',
-  'Public Works & Flood',
-  'Education & Youth',
-  'Business & Economy',
+  'All',
+  'District 5',
+  'Traffic',
+  'City Hall',
+  'Community',
 ];
 
-export interface Article {
+export interface Post {
   id: string;
-  title: string;
   slug: string;
-  summary: string;
-  content: string;
+  type: PostType;
+  title: string;
+  summary?: string;
+  content?: string;
   category: Category;
-  barangay: Barangay;
-  author: string;
-  authorRole: string;
-  publishedAt: string;
-  imageUrl: string;
-  imageCaption?: string;
-  isBreaking?: boolean;
-  isFeatured?: boolean;
-  status: 'published' | 'draft';
-  views: number;
-  readTime: string;
-  tags: string[];
-}
-
-export interface AdminStats {
-  totalArticles: number;
-  publishedCount: number;
-  draftCount: number;
-  totalViews: number;
-  breakingCount: number;
+  barangay?: string; // e.g. Fairview, Novaliches Proper, Lagro, Commonwealth
+  coverImage?: string;
+  sourceUrl?: string; // For link posts
+  sourceName?: string; // e.g. "QC Government", "MMDA", "Rappler"
+  embedHtml?: string; // Raw iframe or social embed url
+  createdAt: string;
 }
