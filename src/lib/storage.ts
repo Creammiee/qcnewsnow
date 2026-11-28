@@ -33,19 +33,46 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
   return posts.find((p) => p.slug === slug) || null;
 }
 
-export async function createPost(postData: Omit<Post, 'id' | 'createdAt'>): Promise<Post> {
+export async function createPost(
+  postData: Omit<Post, 'id' | 'createdAt'> & { createdAt?: string }
+): Promise<Post> {
   await ensureFile();
   const posts = await getPosts();
 
   const newPost: Post = {
     ...postData,
     id: `post-${Date.now()}`,
-    createdAt: new Date().toISOString(),
+    createdAt: postData.createdAt ? new Date(postData.createdAt).toISOString() : new Date().toISOString(),
   };
 
   posts.unshift(newPost);
+  posts.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
   await fs.writeFile(DATA_FILE, JSON.stringify(posts, null, 2), 'utf-8');
   return newPost;
+}
+
+export async function updatePost(
+  id: string,
+  updates: Partial<Post>
+): Promise<Post | null> {
+  await ensureFile();
+  const posts = await getPosts();
+  const index = posts.findIndex((p) => p.id === id);
+  if (index === -1) return null;
+
+  posts[index] = {
+    ...posts[index],
+    ...updates,
+  };
+
+  posts.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+
+  await fs.writeFile(DATA_FILE, JSON.stringify(posts, null, 2), 'utf-8');
+  return posts[index];
 }
 
 export async function deletePost(id: string): Promise<boolean> {

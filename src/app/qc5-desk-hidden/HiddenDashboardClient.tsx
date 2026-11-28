@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Post, PostType, Category, CATEGORIES } from '@/types/news';
-import { createPostAction, deletePostAction, logoutAction } from '@/app/actions';
+import { createPostAction, deletePostAction, logoutAction, updatePostDateAction } from '@/app/actions';
 import {
   FileText,
   Link2,
@@ -21,6 +21,8 @@ import {
   Radio,
   Image as ImageIcon,
   Eye,
+  Calendar,
+  Clock,
 } from 'lucide-react';
 
 interface Props {
@@ -64,6 +66,7 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<Category>('District 5');
   const [barangay, setBarangay] = useState('Novaliches Proper');
+  const [customDate, setCustomDate] = useState('');
   const [summary, setSummary] = useState('');
   const [content, setContent] = useState('');
   const [coverImage, setCoverImage] = useState('');
@@ -71,11 +74,52 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
   const [sourceName, setSourceName] = useState('');
   const [embedHtml, setEmbedHtml] = useState('');
 
+  // Editing Existing Post Dates
+  const [editingDatePostId, setEditingDatePostId] = useState<string | null>(null);
+  const [editingDateValue, setEditingDateValue] = useState('');
+  const [isSavingDate, setIsSavingDate] = useState(false);
+
   // Metrics
   const totalCount = posts.length;
   const d5Count = posts.filter((p) => p.category === 'District 5').length;
   const trafficCount = posts.filter((p) => p.category === 'Traffic').length;
   const cityHallCount = posts.filter((p) => p.category === 'City Hall').length;
+
+  const startEditingDate = (post: Post) => {
+    setEditingDatePostId(post.id);
+    const d = new Date(post.createdAt);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const localIso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    setEditingDateValue(localIso);
+  };
+
+  const handleSaveDate = async (postId: string) => {
+    if (!editingDateValue) return;
+    setIsSavingDate(true);
+    try {
+      const res = await updatePostDateAction(postId, editingDateValue);
+      if (res.success && res.post) {
+        setPosts((prev) => {
+          const next = prev.map((p) => (p.id === postId ? (res.post as Post) : p));
+          return next.sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        });
+        setEditingDatePostId(null);
+        setStatusMessage({
+          type: 'success',
+          text: 'Article publication date updated successfully!',
+        });
+        router.refresh();
+      } else {
+        alert(res.error || 'Failed to update publication date.');
+      }
+    } catch (err: any) {
+      alert(err?.message || 'Error occurred while updating date.');
+    } finally {
+      setIsSavingDate(false);
+    }
+  };
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,6 +131,9 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
     formData.append('title', title);
     formData.append('category', category);
     formData.append('barangay', barangay);
+    if (customDate) {
+      formData.append('customDate', customDate);
+    }
     formData.append('summary', summary);
     formData.append('content', content);
     formData.append('coverImage', coverImage);
@@ -103,6 +150,7 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
         });
         // Reset form
         setTitle('');
+        setCustomDate('');
         setSummary('');
         setContent('');
         setCoverImage('');
@@ -326,8 +374,8 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
               />
             </div>
 
-            {/* Category and Barangay */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Category, Barangay, and Publication Date */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div className="space-y-1">
                 <label className="block font-bold text-slate-800 uppercase tracking-wider text-[11px]">
                   Category <span className="text-red-600">*</span>
@@ -353,7 +401,23 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
                   type="text"
                   value={barangay}
                   onChange={(e) => setBarangay(e.target.value)}
-                  placeholder="e.g. Novaliches Proper, Fairview, Greater Lagro, San Bartolome"
+                  placeholder="e.g. Novaliches Proper, Fairview"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center justify-between">
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3 h-3 text-blue-700" />
+                    <span>Publish Date/Time</span>
+                  </span>
+                  <span className="text-slate-400 font-normal lowercase">(default: now)</span>
+                </label>
+                <input
+                  type="datetime-local"
+                  value={customDate}
+                  onChange={(e) => setCustomDate(e.target.value)}
                   className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
                 />
               </div>
@@ -579,11 +643,63 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
                         {p.title}
                       </h3>
 
-                      <p className="text-[11px] text-slate-500 font-mono mt-0.5 flex items-center gap-2">
+                      <div className="text-[11px] text-slate-500 font-mono mt-1 flex flex-wrap items-center gap-2">
                         <span>slug: /{p.slug}</span>
                         <span>&bull;</span>
-                        <span>{new Date(p.createdAt).toLocaleDateString()}</span>
-                      </p>
+                        <span className="font-sans font-medium text-slate-700 flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-slate-400" />
+                          {new Date(p.createdAt).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}{' '}
+                          at{' '}
+                          {new Date(p.createdAt).toLocaleTimeString('en-US', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => startEditingDate(p)}
+                          className="ml-1 px-2 py-0.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded text-[10px] font-bold font-sans flex items-center gap-1 transition cursor-pointer"
+                          title="Change publication date or time"
+                        >
+                          <Calendar className="w-2.5 h-2.5" />
+                          <span>Edit Date</span>
+                        </button>
+                      </div>
+
+                      {/* Inline Date Editor */}
+                      {editingDatePostId === p.id && (
+                        <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-xl flex flex-wrap items-center gap-2.5 shadow-xs">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-blue-950">
+                            <Clock className="w-3.5 h-3.5 text-blue-700" />
+                            <span>Set Publication Date:</span>
+                          </div>
+                          <input
+                            type="datetime-local"
+                            value={editingDateValue}
+                            onChange={(e) => setEditingDateValue(e.target.value)}
+                            className="p-1.5 bg-white border border-blue-300 rounded-lg text-xs text-slate-800 font-sans focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                          <button
+                            type="button"
+                            disabled={isSavingDate}
+                            onClick={() => handleSaveDate(p.id)}
+                            className="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-lg shadow-sm cursor-pointer disabled:opacity-50 transition"
+                          >
+                            {isSavingDate ? 'Saving...' : 'Save Date'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingDatePostId(null)}
+                            className="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg cursor-pointer transition"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">

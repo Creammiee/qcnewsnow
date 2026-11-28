@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createPost, deletePost } from '@/lib/storage';
+import { createPost, deletePost, updatePost } from '@/lib/storage';
 import { checkAuth, setAuthSession, clearAuthSession, verifyCredentials } from '@/lib/auth';
 import { formatMediaEmbed } from '@/lib/embedHelper';
 import { Category, PostType } from '@/types/news';
@@ -45,6 +45,7 @@ export async function createPostAction(formData: FormData) {
   const sourceName = (formData.get('sourceName') as string)?.trim() || '';
   const rawEmbed = (formData.get('embedHtml') as string)?.trim() || '';
   const embedHtml = formatMediaEmbed(rawEmbed);
+  const customDate = (formData.get('customDate') as string)?.trim() || '';
 
   if (!title) {
     return { success: false, error: 'Article headline is required.' };
@@ -58,6 +59,14 @@ export async function createPostAction(formData: FormData) {
   const slug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
 
   try {
+    let createdAt: string | undefined = undefined;
+    if (customDate) {
+      const parsed = new Date(customDate);
+      if (!isNaN(parsed.getTime())) {
+        createdAt = parsed.toISOString();
+      }
+    }
+
     await createPost({
       slug,
       type,
@@ -70,6 +79,7 @@ export async function createPostAction(formData: FormData) {
       sourceUrl: sourceUrl || undefined,
       sourceName: sourceName || undefined,
       embedHtml: embedHtml || undefined,
+      createdAt,
     });
 
     revalidatePath('/');
@@ -77,6 +87,38 @@ export async function createPostAction(formData: FormData) {
     return { success: true, slug };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to save post.' };
+  }
+}
+
+export async function updatePostDateAction(id: string, newDateString: string) {
+  const isAuthed = await checkAuth();
+  if (!isAuthed) {
+    return { success: false, error: 'Unauthorized.' };
+  }
+
+  if (!id || !newDateString) {
+    return { success: false, error: 'Post ID and date are required.' };
+  }
+
+  const parsed = new Date(newDateString);
+  if (isNaN(parsed.getTime())) {
+    return { success: false, error: 'Invalid date/time provided.' };
+  }
+
+  try {
+    const updated = await updatePost(id, {
+      createdAt: parsed.toISOString(),
+    });
+
+    if (!updated) {
+      return { success: false, error: 'Post not found.' };
+    }
+
+    revalidatePath('/');
+    revalidatePath('/qc5-desk-hidden');
+    return { success: true, post: updated };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update post date.' };
   }
 }
 
