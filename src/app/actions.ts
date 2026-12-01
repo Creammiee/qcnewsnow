@@ -67,7 +67,7 @@ export async function createPostAction(formData: FormData) {
       }
     }
 
-    await createPost({
+    const created = await createPost({
       slug,
       type,
       title,
@@ -84,7 +84,7 @@ export async function createPostAction(formData: FormData) {
 
     revalidatePath('/');
     revalidatePath('/qc5-desk-hidden');
-    return { success: true, slug };
+    return { success: true, slug, post: created };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to save post.' };
   }

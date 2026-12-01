@@ -55,6 +55,10 @@ const PRESET_IMAGES = [
 export default function HiddenDashboardClient({ initialPosts }: Props) {
   const router = useRouter();
   const [posts, setPosts] = useState<Post[]>(initialPosts);
+
+  React.useEffect(() => {
+    setPosts(initialPosts);
+  }, [initialPosts]);
   const [selectedType, setSelectedType] = useState<PostType>('article');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
@@ -144,6 +148,14 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
     try {
       const res = await createPostAction(formData);
       if (res.success) {
+        if (res.post) {
+          setPosts((prev) => {
+            const next = [res.post as Post, ...prev.filter((p) => p.id !== res.post?.id)];
+            return next.sort(
+              (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+          });
+        }
         setStatusMessage({
           type: 'success',
           text: `Post published successfully! It is now live on the public feed.`,

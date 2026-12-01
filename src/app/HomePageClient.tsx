@@ -11,8 +11,8 @@ interface Props {
 }
 
 export default function HomePageClient({ initialPosts }: Props) {
-  const [posts] = useState<Post[]>(initialPosts);
   const [selectedCategory, setSelectedCategory] = useState<Category>('All');
+  const posts = initialPosts;
 
   const filteredPosts = posts.filter((post) => {
     if (selectedCategory === 'All') return true;
