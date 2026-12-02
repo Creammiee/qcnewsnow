@@ -4,7 +4,16 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Post, PostType, Category, CATEGORIES } from '@/types/news';
-import { createPostAction, deletePostAction, logoutAction, updatePostDateAction } from '@/app/actions';
+import type { StaffRole, StaffUser } from '@/lib/auth';
+import {
+  changePasswordAction,
+  createPostAction,
+  createStaffAccountAction,
+  deletePostAction,
+  deleteStaffAccountAction,
+  logoutAction,
+  updatePostDateAction,
+} from '@/app/actions';
 import {
   FileText,
   Link2,
@@ -23,10 +32,16 @@ import {
   Eye,
   Calendar,
   Clock,
+  Users,
+  UserPlus,
+  KeyRound,
+  Shield,
 } from 'lucide-react';
 
 interface Props {
   initialPosts: Post[];
+  currentUser: StaffUser;
+  initialStaffAccounts: StaffUser[];
 }
 
 const PRESET_IMAGES = [
@@ -52,13 +67,39 @@ const PRESET_IMAGES = [
   },
 ];
 
-export default function HiddenDashboardClient({ initialPosts }: Props) {
+export default function HiddenDashboardClient({
+  initialPosts,
+  currentUser,
+  initialStaffAccounts,
+}: Props) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<'newsroom' | 'accounts'>('newsroom');
   const [posts, setPosts] = useState<Post[]>(initialPosts);
+  const [staffAccounts, setStaffAccounts] = useState<StaffUser[]>(initialStaffAccounts);
 
   React.useEffect(() => {
     setPosts(initialPosts);
   }, [initialPosts]);
+
+  React.useEffect(() => {
+    setStaffAccounts(initialStaffAccounts);
+  }, [initialStaffAccounts]);
+
+  // Staff Account Management Form State
+  const [newStaffEmail, setNewStaffEmail] = useState('');
+  const [newStaffName, setNewStaffName] = useState('');
+  const [newStaffPassword, setNewStaffPassword] = useState('');
+  const [newStaffRole, setNewStaffRole] = useState<StaffRole>('editor');
+  const [isCreatingStaff, setIsCreatingStaff] = useState(false);
+  const [accountMessage, setAccountMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  // Change Password Form State
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [selectedType, setSelectedType] = useState<PostType>('article');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
@@ -207,6 +248,106 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
     router.refresh();
   };
 
+  const handleCreateStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsCreatingStaff(true);
+    setAccountMessage(null);
+
+    const formData = new FormData();
+    formData.append('email', newStaffEmail);
+    formData.append('displayName', newStaffName);
+    formData.append('password', newStaffPassword);
+    formData.append('role', newStaffRole);
+
+    try {
+      const res = await createStaffAccountAction(formData);
+      if (res.success && res.user) {
+        setStaffAccounts((prev) => [...prev, res.user as StaffUser]);
+        setNewStaffEmail('');
+        setNewStaffName('');
+        setNewStaffPassword('');
+        setNewStaffRole('editor');
+        setAccountMessage({
+          type: 'success',
+          text: `Supabase account created for ${res.user.email} (${res.user.role}).`,
+        });
+        router.refresh();
+      } else {
+        setAccountMessage({
+          type: 'error',
+          text: res.error || 'Could not create staff account.',
+        });
+      }
+    } catch (err: any) {
+      setAccountMessage({
+        type: 'error',
+        text: err?.message || 'Error creating staff account.',
+      });
+    } finally {
+      setIsCreatingStaff(false);
+    }
+  };
+
+  const handleDeleteStaff = async (user: StaffUser) => {
+    if (!window.confirm(`Remove Supabase staff account "${user.email}"?`)) return;
+    setAccountMessage(null);
+    try {
+      const res = await deleteStaffAccountAction(user.id);
+      if (res.success) {
+        setStaffAccounts((prev) => prev.filter((u) => u.id !== user.id));
+        setAccountMessage({
+          type: 'success',
+          text: `Removed staff account ${user.email}.`,
+        });
+        router.refresh();
+      } else {
+        setAccountMessage({
+          type: 'error',
+          text: res.error || 'Could not remove staff account.',
+        });
+      }
+    } catch (err: any) {
+      setAccountMessage({
+        type: 'error',
+        text: err?.message || 'Error removing staff account.',
+      });
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsUpdatingPassword(true);
+    setAccountMessage(null);
+
+    const formData = new FormData();
+    formData.append('newPassword', newPassword);
+    formData.append('confirmPassword', confirmPassword);
+
+    try {
+      const res = await changePasswordAction(formData);
+      if (res.success) {
+        setNewPassword('');
+        setConfirmPassword('');
+        setAccountMessage({
+          type: 'success',
+          text: 'Your Supabase account password has been updated.',
+        });
+      } else {
+        setAccountMessage({
+          type: 'error',
+          text: res.error || 'Could not update password.',
+        });
+      }
+    } catch (err: any) {
+      setAccountMessage({
+        type: 'error',
+        text: err?.message || 'Error updating password.',
+      });
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 pb-20">
       {/* Top Newsroom Masthead Header */}
@@ -236,6 +377,13 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
 
           {/* Quick Actions */}
           <div className="flex items-center gap-2.5">
+            <div className="hidden md:flex items-center gap-2 px-2.5 py-1 bg-slate-800/80 border border-slate-700 rounded-lg text-xs">
+              <Shield className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="font-semibold text-slate-200">{currentUser.displayName}</span>
+              <span className="text-[10px] uppercase font-black px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">
+                {currentUser.role}
+              </span>
+            </div>
             <Link
               href="/"
               target="_blank"
@@ -257,6 +405,259 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+        {/* Desk Navigation Tabs */}
+        <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab('newsroom')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+              activeTab === 'newsroom'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            <FileText className="w-4 h-4 text-cyan-500" />
+            <span>Newsroom Desk ({posts.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('accounts')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+              activeTab === 'accounts'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            <Users className="w-4 h-4 text-cyan-500" />
+            <span>Supabase Accounts ({staffAccounts.length})</span>
+          </button>
+        </div>
+
+        {activeTab === 'accounts' ? (
+          <div className="space-y-6">
+            {accountMessage && (
+              <div
+                className={`p-3.5 rounded-xl text-xs font-bold flex items-center gap-2 border ${
+                  accountMessage.type === 'success'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-red-50 border-red-200 text-red-800'
+                }`}
+              >
+                {accountMessage.type === 'success' ? (
+                  <CheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-600" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600" />
+                )}
+                <span>{accountMessage.text}</span>
+              </div>
+            )}
+
+            {/* Admin-only Create Staff Account Card */}
+            {currentUser.role === 'admin' && (
+              <section className="bg-white rounded-2xl border border-slate-300 shadow-md p-6 sm:p-8 space-y-5">
+                <div className="border-b border-slate-200 pb-4">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-6 bg-cyan-600 rounded-sm"></span>
+                    <h2 className="text-xl font-serif font-black text-slate-900">
+                      Add Newsroom Staff Account
+                    </h2>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Accounts are stored in Supabase Auth with role-based permissions in app metadata.
+                  </p>
+                </div>
+
+                <form onSubmit={handleCreateStaff} className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div className="space-y-1.5">
+                    <label className="block font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                      Email or Username *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newStaffEmail}
+                      onChange={(e) => setNewStaffEmail(e.target.value)}
+                      placeholder="editor@qcnewsnow.ph or juandelacruz"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                      Display Name
+                    </label>
+                    <input
+                      type="text"
+                      value={newStaffName}
+                      onChange={(e) => setNewStaffName(e.target.value)}
+                      placeholder="e.g. Maria Santos"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                      Password (min 8 chars) *
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      value={newStaffPassword}
+                      onChange={(e) => setNewStaffPassword(e.target.value)}
+                      placeholder="Minimum 8 characters"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                      Role *
+                    </label>
+                    <select
+                      value={newStaffRole}
+                      onChange={(e) => setNewStaffRole(e.target.value as StaffRole)}
+                      className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    >
+                      <option value="editor">Editor (Publish & Manage Posts)</option>
+                      <option value="admin">Admin (Full Desk & Account Access)</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2 pt-2">
+                    <button
+                      type="submit"
+                      disabled={isCreatingStaff}
+                      className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-black rounded-xl shadow-sm transition flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                    >
+                      <UserPlus className="w-4 h-4 text-cyan-400" />
+                      <span>{isCreatingStaff ? 'Creating Supabase Account...' : 'Create Staff Account'}</span>
+                    </button>
+                  </div>
+                </form>
+              </section>
+            )}
+
+            {/* Existing Supabase Staff Accounts List */}
+            <section className="bg-white rounded-2xl border border-slate-300 shadow-md p-6 sm:p-8 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                <div>
+                  <h2 className="text-lg font-serif font-black text-slate-900">
+                    Active Supabase Staff Accounts
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Synced live with Supabase Authentication (auth.users).
+                  </p>
+                </div>
+              </div>
+
+              <div className="divide-y divide-slate-200">
+                {staffAccounts.map((user) => (
+                  <div
+                    key={user.id}
+                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-sm text-slate-900">{user.displayName}</span>
+                        <span
+                          className={`text-[10px] font-black uppercase px-2 py-0.5 rounded ${
+                            user.role === 'admin'
+                              ? 'bg-slate-900 text-cyan-300'
+                              : 'bg-blue-100 text-blue-800'
+                          }`}
+                        >
+                          {user.role}
+                        </span>
+                        {user.id === currentUser.id && (
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                            You
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-600 font-mono">
+                        {user.email} &bull; username: {user.username}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Last sign-in:{' '}
+                        {user.lastSignInAt
+                          ? new Date(user.lastSignInAt).toLocaleString('en-PH')
+                          : 'Never'}
+                      </p>
+                    </div>
+
+                    {currentUser.role === 'admin' && user.id !== currentUser.id && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteStaff(user)}
+                        className="px-3 py-1.5 bg-red-50 hover:bg-red-600 text-red-700 hover:text-white text-xs font-bold rounded-lg border border-red-200 hover:border-red-600 transition flex items-center gap-1 cursor-pointer self-start sm:self-center"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Change Own Password Card */}
+            <section className="bg-white rounded-2xl border border-slate-300 shadow-md p-6 sm:p-8 space-y-4">
+              <div className="border-b border-slate-200 pb-4">
+                <div className="flex items-center gap-2">
+                  <KeyRound className="w-5 h-5 text-blue-700" />
+                  <h2 className="text-lg font-serif font-black text-slate-900">
+                    Change Your Password
+                  </h2>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Update the Supabase Auth password for <strong>{currentUser.email}</strong>.
+                </p>
+              </div>
+
+              <form onSubmit={handleChangePassword} className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                    New Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="At least 8 characters"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                    Confirm New Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <button
+                    type="submit"
+                    disabled={isUpdatingPassword}
+                    className="px-5 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-black rounded-xl shadow-sm transition disabled:opacity-50 cursor-pointer"
+                  >
+                    {isUpdatingPassword ? 'Updating Password...' : 'Update Password'}
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        ) : (
+          <>
         {/* Newsroom Metric Counters */}
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
           <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
@@ -740,6 +1141,8 @@ export default function HiddenDashboardClient({ initialPosts }: Props) {
             </div>
           )}
         </section>
+          </>
+        )}
       </main>
     </div>
   );

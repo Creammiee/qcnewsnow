@@ -2,29 +2,124 @@
 
 import { revalidatePath } from 'next/cache';
 import { createPost, deletePost, updatePost } from '@/lib/storage';
-import { checkAuth, setAuthSession, clearAuthSession, verifyCredentials } from '@/lib/auth';
+import {
+  checkAuth,
+  clearAuthSession,
+  createStaffAccount,
+  deleteStaffAccount,
+  getCurrentStaffUser,
+  signInWithSupabase,
+  StaffRole,
+  updateStaffPassword,
+} from '@/lib/auth';
 import { formatMediaEmbed } from '@/lib/embedHelper';
 import { Category, PostType } from '@/types/news';
 
 export async function loginAction(formData: FormData) {
-  const username = (formData.get('username') as string)?.trim();
+  const identifier = (formData.get('username') as string)?.trim();
   const password = (formData.get('password') as string)?.trim();
 
-  if (!username || !password) {
-    return { success: false, error: 'Please enter both username and password.' };
+  if (!identifier || !password) {
+    return { success: false, error: 'Please enter both email/username and password.' };
   }
 
-  if (verifyCredentials(username, password)) {
-    await setAuthSession();
+  const result = await signInWithSupabase(identifier, password);
+  if (result.success) {
+    revalidatePath('/qc5-desk-hidden');
     return { success: true };
   }
 
-  return { success: false, error: 'Invalid username or password.' };
+  return { success: false, error: result.error || 'Invalid credentials.' };
 }
 
 export async function logoutAction() {
   await clearAuthSession();
   revalidatePath('/qc5-desk-hidden');
+  return { success: true };
+}
+
+export async function createStaffAccountAction(formData: FormData) {
+  const currentUser = await getCurrentStaffUser();
+  if (!currentUser || currentUser.role !== 'admin') {
+    return { success: false, error: 'Only administrators can create staff accounts.' };
+  }
+
+  const email = (formData.get('email') as string)?.trim();
+  const username = (formData.get('username') as string)?.trim();
+  const displayName = (formData.get('displayName') as string)?.trim();
+  const password = (formData.get('password') as string)?.trim();
+  const roleInput = (formData.get('role') as string)?.trim();
+  const role: StaffRole = roleInput === 'admin' ? 'admin' : 'editor';
+
+  if (!email) {
+    return { success: false, error: 'Email or username is required.' };
+  }
+
+  if (!password || password.length < 8) {
+    return { success: false, error: 'Password must be at least 8 characters.' };
+  }
+
+  const res = await createStaffAccount({
+    email,
+    password,
+    username: username || undefined,
+    displayName: displayName || undefined,
+    role,
+  });
+
+  if (!res.success) {
+    return { success: false, error: res.error || 'Failed to create account.' };
+  }
+
+  revalidatePath('/qc5-desk-hidden');
+  return { success: true, user: res.user };
+}
+
+export async function deleteStaffAccountAction(userId: string) {
+  const currentUser = await getCurrentStaffUser();
+  if (!currentUser || currentUser.role !== 'admin') {
+    return { success: false, error: 'Only administrators can delete staff accounts.' };
+  }
+
+  if (!userId) {
+    return { success: false, error: 'User ID is required.' };
+  }
+
+  if (userId === currentUser.id) {
+    return { success: false, error: 'You cannot delete your own active account.' };
+  }
+
+  const res = await deleteStaffAccount(userId);
+  if (!res.success) {
+    return { success: false, error: res.error || 'Failed to delete account.' };
+  }
+
+  revalidatePath('/qc5-desk-hidden');
+  return { success: true };
+}
+
+export async function changePasswordAction(formData: FormData) {
+  const currentUser = await getCurrentStaffUser();
+  if (!currentUser) {
+    return { success: false, error: 'Unauthorized. Please log in.' };
+  }
+
+  const newPassword = (formData.get('newPassword') as string)?.trim();
+  const confirmPassword = (formData.get('confirmPassword') as string)?.trim();
+
+  if (!newPassword || newPassword.length < 8) {
+    return { success: false, error: 'New password must be at least 8 characters.' };
+  }
+
+  if (newPassword !== confirmPassword) {
+    return { success: false, error: 'Passwords do not match.' };
+  }
+
+  const res = await updateStaffPassword(currentUser.id, newPassword);
+  if (!res.success) {
+    return { success: false, error: res.error || 'Failed to update password.' };
+  }
+
   return { success: true };
 }
 

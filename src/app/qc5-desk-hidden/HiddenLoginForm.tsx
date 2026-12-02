@@ -4,12 +4,12 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { loginAction } from '@/app/actions';
-import { Lock, ArrowLeft, AlertCircle, Shield, KeyRound } from 'lucide-react';
+import { Lock, ArrowLeft, AlertCircle, Shield } from 'lucide-react';
 
 export default function HiddenLoginForm() {
   const router = useRouter();
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('qcnews2026');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -55,13 +55,13 @@ export default function HiddenLoginForm() {
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[10px] font-bold uppercase tracking-wider mb-1.5">
               <Shield className="w-3 h-3 text-cyan-400" />
-              Hidden Newsroom Desk
+              Supabase Auth Newsroom Desk
             </div>
             <h1 className="text-2xl font-serif font-black text-white tracking-tight">
               Staff Authentication
             </h1>
             <p className="text-xs text-slate-400">
-              Unlinked operations portal for Quezon City District 5 news.
+              Sign in with your Supabase newsroom account to publish and manage District 5 coverage.
             </p>
           </div>
         </div>
@@ -78,14 +78,15 @@ export default function HiddenLoginForm() {
         <form onSubmit={handleSubmit} className="space-y-4 text-xs font-sans">
           <div className="space-y-1.5">
             <label className="block font-bold text-slate-300 uppercase tracking-wider text-[11px]">
-              Editor Username
+              Staff Email or Username
             </label>
             <input
               type="text"
               required
+              autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="e.g. admin"
+              placeholder="e.g. admin@qcnewsnow.ph or admin"
               className="w-full p-3 bg-slate-800/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 transition"
             />
           </div>
@@ -97,9 +98,10 @@ export default function HiddenLoginForm() {
             <input
               type="password"
               required
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
+              placeholder="Enter your password"
               className="w-full p-3 bg-slate-800/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 transition"
             />
           </div>
@@ -110,38 +112,9 @@ export default function HiddenLoginForm() {
             className="w-full py-3 px-4 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl transition text-xs shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer active:scale-98"
           >
             <Lock className="w-4 h-4 text-slate-950" />
-            <span>{loading ? 'Verifying Credentials...' : 'Sign In to Hidden Desk'}</span>
+            <span>{loading ? 'Signing In via Supabase...' : 'Sign In to Newsroom Desk'}</span>
           </button>
         </form>
-
-        {/* Local Credentials Quick Helper */}
-        <div className="p-3.5 bg-slate-800/60 border border-slate-700/60 rounded-xl text-xs text-slate-300 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-slate-200 text-[11px] flex items-center gap-1.5">
-              <KeyRound className="w-3.5 h-3.5 text-cyan-400" /> Default Local Credentials:
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setUsername('admin');
-                setPassword('qcnews2026');
-              }}
-              className="text-[10px] text-cyan-400 hover:underline font-bold"
-            >
-              Autofill
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
-            <div className="bg-slate-900/80 p-2 rounded border border-slate-700">
-              <span className="text-slate-400 block text-[9px] uppercase">User:</span>
-              <strong className="text-white">admin</strong>
-            </div>
-            <div className="bg-slate-900/80 p-2 rounded border border-slate-700">
-              <span className="text-slate-400 block text-[9px] uppercase">Pass:</span>
-              <strong className="text-white">qcnews2026</strong>
-            </div>
-          </div>
-        </div>
 
         <div className="text-center pt-1 border-t border-slate-800">
           <Link

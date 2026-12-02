@@ -1,5 +1,5 @@
 -- QC News Now - Supabase Schema & Initial Seed
--- Run this in your Supabase SQL Editor (https://supabase.com/dashboard/project/_/sql)
+-- Run this in your Supabase SQL Editor (https://supabase.com/dashboard/project/yuynwzntqeecatyddwhr/sql/new)
 
 create table if not exists public.posts (
   id text primary key,
@@ -26,6 +26,7 @@ alter table public.posts enable row level security;
 
 -- Grant table access for Data API roles
 grant select on table public.posts to anon, authenticated;
+grant insert, update, delete on table public.posts to authenticated;
 grant all on table public.posts to service_role;
 
 -- Public read access policy
@@ -45,22 +46,64 @@ begin
   end if;
 end $$;
 
--- Optional policy allowing anon/authenticated CRUD if using the anon/publishable key from server actions
--- (For stricter security in production, set SUPABASE_SERVICE_ROLE_KEY in Vercel and keep writes restricted to service_role)
+-- Drop older permissive anon write policy if present
+drop policy if exists "Allow server actions write access on posts" on public.posts;
+
+-- Authenticated staff write policies (authorized via Supabase Auth app_metadata.role)
 do $$
 begin
   if not exists (
     select 1 from pg_policies
     where schemaname = 'public'
       and tablename = 'posts'
-      and policyname = 'Allow server actions write access on posts'
+      and policyname = 'Allow staff insert on posts'
   ) then
-    create policy "Allow server actions write access on posts"
+    create policy "Allow staff insert on posts"
       on public.posts
-      for all
-      to anon, authenticated
-      using (true)
-      with check (true);
+      for insert
+      to authenticated
+      with check (
+        ((select auth.jwt()) -> 'app_metadata' ->> 'role') in ('admin', 'editor')
+      );
+  end if;
+end $$;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'posts'
+      and policyname = 'Allow staff update on posts'
+  ) then
+    create policy "Allow staff update on posts"
+      on public.posts
+      for update
+      to authenticated
+      using (
+        ((select auth.jwt()) -> 'app_metadata' ->> 'role') in ('admin', 'editor')
+      )
+      with check (
+        ((select auth.jwt()) -> 'app_metadata' ->> 'role') in ('admin', 'editor')
+      );
+  end if;
+end $$;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'posts'
+      and policyname = 'Allow staff delete on posts'
+  ) then
+    create policy "Allow staff delete on posts"
+      on public.posts
+      for delete
+      to authenticated
+      using (
+        ((select auth.jwt()) -> 'app_metadata' ->> 'role') in ('admin', 'editor')
+      );
   end if;
 end $$;
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { checkAuth } from '@/lib/auth';
+import { getCurrentStaffUser, listStaffAccounts } from '@/lib/auth';
 import { getPosts } from '@/lib/storage';
 import HiddenLoginForm from './HiddenLoginForm';
 import HiddenDashboardClient from './HiddenDashboardClient';
@@ -7,12 +7,22 @@ import HiddenDashboardClient from './HiddenDashboardClient';
 export const dynamic = 'force-dynamic';
 
 export default async function HiddenAdminPage() {
-  const isAuthed = await checkAuth();
+  const currentUser = await getCurrentStaffUser();
 
-  if (!isAuthed) {
+  if (!currentUser) {
     return <HiddenLoginForm />;
   }
 
-  const posts = await getPosts();
-  return <HiddenDashboardClient initialPosts={posts} />;
+  const [posts, staffAccounts] = await Promise.all([
+    getPosts(),
+    currentUser.role === 'admin' ? listStaffAccounts() : Promise.resolve([currentUser]),
+  ]);
+
+  return (
+    <HiddenDashboardClient
+      initialPosts={posts}
+      currentUser={currentUser}
+      initialStaffAccounts={staffAccounts}
+    />
+  );
 }
