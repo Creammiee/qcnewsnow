@@ -12,6 +12,7 @@ import {
   deletePostAction,
   deleteStaffAccountAction,
   logoutAction,
+  updatePostAction,
   updatePostDateAction,
 } from '@/app/actions';
 import {
@@ -36,6 +37,11 @@ import {
   UserPlus,
   KeyRound,
   Shield,
+  Pencil,
+  Upload,
+  X,
+  Save,
+  Loader2,
 } from 'lucide-react';
 
 interface Props {
@@ -119,6 +125,14 @@ export default function HiddenDashboardClient({
   const [sourceName, setSourceName] = useState('');
   const [embedHtml, setEmbedHtml] = useState('');
 
+  // Editing Existing Article
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
+  const [isUploadingCover, setIsUploadingCover] = useState(false);
+  const [isUploadingBodyImage, setIsUploadingBodyImage] = useState(false);
+  const composerRef = React.useRef<HTMLElement | null>(null);
+  const coverInputRef = React.useRef<HTMLInputElement | null>(null);
+  const bodyImageInputRef = React.useRef<HTMLInputElement | null>(null);
+
   // Editing Existing Post Dates
   const [editingDatePostId, setEditingDatePostId] = useState<string | null>(null);
   const [editingDateValue, setEditingDateValue] = useState('');
@@ -130,12 +144,170 @@ export default function HiddenDashboardClient({
   const trafficCount = posts.filter((p) => p.category === 'Traffic').length;
   const cityHallCount = posts.filter((p) => p.category === 'City Hall').length;
 
+  const toLocalDateTimeInput = (iso: string) => {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const resetComposer = () => {
+    setEditingPostId(null);
+    setSelectedType('article');
+    setTitle('');
+    setCategory('District 5');
+    setBarangay('Novaliches Proper');
+    setCustomDate('');
+    setSummary('');
+    setContent('');
+    setCoverImage('');
+    setSourceUrl('');
+    setSourceName('');
+    setEmbedHtml('');
+  };
+
+  const startEditingPost = (post: Post) => {
+    setEditingPostId(post.id);
+    setSelectedType(post.type || 'article');
+    setTitle(post.title || '');
+    setCategory(post.category || 'District 5');
+    setBarangay(post.barangay || '');
+    setCustomDate(post.createdAt ? toLocalDateTimeInput(post.createdAt) : '');
+    setSummary(post.summary || '');
+    setContent(post.content || '');
+    setCoverImage(post.coverImage || '');
+    setSourceUrl(post.sourceUrl || '');
+    setSourceName(post.sourceName || '');
+    setEmbedHtml(post.embedHtml || '');
+    setStatusMessage(null);
+    setActiveTab('newsroom');
+    setTimeout(() => {
+      composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  };
+
+  const compressImageIfNeeded = async (file: File): Promise<File> => {
+    // Keep GIFs untouched and skip small files (< 2 MB)
+    if (file.type === 'image/gif' || file.size <= 2 * 1024 * 1024) {
+      return file;
+    }
+
+    return new Promise((resolve) => {
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        const maxDim = 1600;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              resolve(file);
+              return;
+            }
+            resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
+          },
+          'image/jpeg',
+          0.85
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      };
+      img.src = objectUrl;
+    });
+  };
+
+  const uploadImageFile = async (rawFile: File): Promise<string | null> => {
+    const fileToUpload = await compressImageIfNeeded(rawFile);
+    const formData = new FormData();
+    formData.append('file', fileToUpload);
+
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      body: formData,
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success || !data.url) {
+      throw new Error(data?.error || 'Image upload failed.');
+    }
+    return data.url as string;
+  };
+
+  const handleCoverFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setIsUploadingCover(true);
+    setStatusMessage(null);
+    try {
+      const url = await uploadImageFile(file);
+      if (url) {
+        setCoverImage(url);
+        setStatusMessage({
+          type: 'success',
+          text: 'Featured picture uploaded to Supabase Storage!',
+        });
+      }
+    } catch (err: any) {
+      setStatusMessage({
+        type: 'error',
+        text: err?.message || 'Could not upload picture.',
+      });
+    } finally {
+      setIsUploadingCover(false);
+    }
+  };
+
+  const handleBodyImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setIsUploadingBodyImage(true);
+    setStatusMessage(null);
+    try {
+      const url = await uploadImageFile(file);
+      if (url) {
+        const markdownImg = `![Photo](${url})`;
+        setContent((prev) => (prev.trim() ? `${prev.trim()}\n\n${markdownImg}\n\n` : `${markdownImg}\n\n`));
+        setStatusMessage({
+          type: 'success',
+          text: 'Picture uploaded and inserted into article body!',
+        });
+      }
+    } catch (err: any) {
+      setStatusMessage({
+        type: 'error',
+        text: err?.message || 'Could not upload inline picture.',
+      });
+    } finally {
+      setIsUploadingBodyImage(false);
+    }
+  };
+
   const startEditingDate = (post: Post) => {
     setEditingDatePostId(post.id);
-    const d = new Date(post.createdAt);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const localIso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    setEditingDateValue(localIso);
+    setEditingDateValue(toLocalDateTimeInput(post.createdAt));
   };
 
   const handleSaveDate = async (postId: string) => {
@@ -187,34 +359,34 @@ export default function HiddenDashboardClient({
     formData.append('embedHtml', embedHtml);
 
     try {
-      const res = await createPostAction(formData);
+      const res = editingPostId
+        ? await updatePostAction(editingPostId, formData)
+        : await createPostAction(formData);
+
       if (res.success) {
         if (res.post) {
           setPosts((prev) => {
-            const next = [res.post as Post, ...prev.filter((p) => p.id !== res.post?.id)];
+            const next = editingPostId
+              ? prev.map((p) => (p.id === editingPostId ? (res.post as Post) : p))
+              : [res.post as Post, ...prev.filter((p) => p.id !== res.post?.id)];
             return next.sort(
               (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
             );
           });
         }
+        const wasEditing = Boolean(editingPostId);
+        resetComposer();
         setStatusMessage({
           type: 'success',
-          text: `Post published successfully! It is now live on the public feed.`,
+          text: wasEditing
+            ? 'Article changes saved and live on the public feed!'
+            : 'Post published successfully! It is now live on the public feed.',
         });
-        // Reset form
-        setTitle('');
-        setCustomDate('');
-        setSummary('');
-        setContent('');
-        setCoverImage('');
-        setSourceUrl('');
-        setSourceName('');
-        setEmbedHtml('');
         router.refresh();
       } else {
         setStatusMessage({
           type: 'error',
-          text: res.error || 'Failed to publish post.',
+          text: res.error || (editingPostId ? 'Failed to update post.' : 'Failed to publish post.'),
         });
       }
     } catch (err: any) {
@@ -234,6 +406,9 @@ export default function HiddenDashboardClient({
       const res = await deletePostAction(id);
       if (res.success) {
         setPosts((prev) => prev.filter((p) => p.id !== id));
+        if (editingPostId === id) {
+          resetComposer();
+        }
         router.refresh();
       } else {
         alert(res.error || 'Could not delete article.');
@@ -702,17 +877,36 @@ export default function HiddenDashboardClient({
         </section>
 
         {/* Main Post Publisher Card */}
-        <section className="bg-white rounded-2xl border border-slate-300 shadow-md p-6 sm:p-8">
-          <div className="border-b border-slate-200 pb-4 mb-6">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-6 bg-blue-700 rounded-sm"></span>
-              <h2 className="text-xl font-serif font-black text-slate-900">
-                Compose & Publish News
-              </h2>
+        <section
+          ref={composerRef}
+          className={`bg-white rounded-2xl border shadow-md p-6 sm:p-8 transition-colors ${
+            editingPostId ? 'border-amber-400 ring-2 ring-amber-200/70' : 'border-slate-300'
+          }`}
+        >
+          <div className="border-b border-slate-200 pb-4 mb-6 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className={`w-2.5 h-6 rounded-sm ${editingPostId ? 'bg-amber-500' : 'bg-blue-700'}`}></span>
+                <h2 className="text-xl font-serif font-black text-slate-900">
+                  {editingPostId ? 'Edit Existing Article' : 'Compose & Publish News'}
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                {editingPostId
+                  ? 'Make your edits below and click Save Changes. Updates go live immediately on Supabase.'
+                  : 'Select a post format below. Articles and uploaded photos are saved directly to Supabase and appear immediately in the feed.'}
+              </p>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Select a post format below. Articles are saved locally to <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono text-[11px]">src/data/posts.json</code> and appear immediately in the feed.
-            </p>
+            {editingPostId && (
+              <button
+                type="button"
+                onClick={resetComposer}
+                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-300 transition flex items-center gap-1 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Cancel Edit</span>
+              </button>
+            )}
           </div>
 
           {/* Form Type Tab Switcher */}
@@ -905,12 +1099,36 @@ export default function HiddenDashboardClient({
 
             {/* Format specific: Full Article */}
             {selectedType === 'article' && (
-              <div className="space-y-1">
-                <label className="block font-bold text-slate-800 uppercase tracking-wider text-[11px]">
-                  Full Article Body <span className="text-red-600">*</span>
-                </label>
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                    Full Article Body <span className="text-red-600">*</span>
+                  </label>
+                  <div>
+                    <input
+                      ref={bodyImageInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={handleBodyImageFileChange}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={isUploadingBodyImage}
+                      onClick={() => bodyImageInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg text-[11px] font-bold transition cursor-pointer disabled:opacity-50"
+                    >
+                      {isUploadingBodyImage ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isUploadingBodyImage ? 'Uploading Photo...' : 'Add Picture to Body'}</span>
+                    </button>
+                  </div>
+                </div>
                 <textarea
-                  rows={7}
+                  rows={8}
                   required
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
@@ -918,7 +1136,7 @@ export default function HiddenDashboardClient({
                   className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-serif text-slate-900 leading-relaxed focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
                 />
                 <p className="text-[10px] text-slate-500">
-                  Tip: Press Enter twice between paragraphs to automatically structure the reader view.
+                  Tip: Press Enter twice between paragraphs. Use <strong>Add Picture to Body</strong> to insert additional photos inside the article (edit the text inside <code className="bg-slate-100 px-1 rounded">![Caption](url)</code> to add a caption).
                 </p>
               </div>
             )}
@@ -940,26 +1158,67 @@ export default function HiddenDashboardClient({
               </div>
             )}
 
-            {/* Featured Image input + Presets */}
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-              <div className="flex items-center justify-between">
+            {/* Featured Image upload + URL + Presets */}
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                   <ImageIcon className="w-3.5 h-3.5 text-blue-600" />
-                  Featured Image URL (optional)
+                  Featured Picture (optional)
                 </label>
-                <span className="text-[10px] text-slate-500">Paste URL or click a local preset below:</span>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={coverInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={handleCoverFileChange}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={isUploadingCover}
+                    onClick={() => coverInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-blue-900 text-white rounded-lg text-[11px] font-bold transition cursor-pointer disabled:opacity-50 shadow-xs"
+                  >
+                    {isUploadingCover ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5 text-cyan-400" />
+                    )}
+                    <span>{isUploadingCover ? 'Uploading...' : 'Upload Picture'}</span>
+                  </button>
+                  {coverImage && (
+                    <button
+                      type="button"
+                      onClick={() => setCoverImage('')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {coverImage && (
+                <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 max-h-56">
+                  <img
+                    src={coverImage}
+                    alt="Featured preview"
+                    className="w-full max-h-56 object-cover"
+                  />
+                </div>
+              )}
 
               <input
                 type="url"
                 value={coverImage}
                 onChange={(e) => setCoverImage(e.target.value)}
-                placeholder="https://..."
+                placeholder="Or paste an image URL (https://...)"
                 className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
 
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <span className="text-[10px] font-semibold text-slate-500 self-center">Presets:</span>
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                <span className="text-[10px] font-semibold text-slate-500 self-center">Quick Presets:</span>
                 {PRESET_IMAGES.map((preset) => (
                   <button
                     key={preset.name}
@@ -992,15 +1251,37 @@ export default function HiddenDashboardClient({
             )}
 
             {/* Submit button */}
-            <div className="pt-2">
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3 px-6 bg-slate-900 hover:bg-blue-900 text-white font-black rounded-xl transition text-sm shadow-md flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer active:scale-98"
+                disabled={isSubmitting || isUploadingCover || isUploadingBodyImage}
+                className={`flex-1 py-3 px-6 text-white font-black rounded-xl transition text-sm shadow-md flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer active:scale-98 ${
+                  editingPostId
+                    ? 'bg-amber-600 hover:bg-amber-700'
+                    : 'bg-slate-900 hover:bg-blue-900'
+                }`}
               >
-                <PlusCircle className="w-4 h-4 text-cyan-400" />
-                <span>{isSubmitting ? 'Publishing to Local Storage...' : 'Publish Article to News Feed'}</span>
+                {editingPostId ? (
+                  <>
+                    <Save className="w-4 h-4 text-white" />
+                    <span>{isSubmitting ? 'Saving Changes...' : 'Save Article Changes'}</span>
+                  </>
+                ) : (
+                  <>
+                    <PlusCircle className="w-4 h-4 text-cyan-400" />
+                    <span>{isSubmitting ? 'Publishing to Supabase...' : 'Publish Article to News Feed'}</span>
+                  </>
+                )}
               </button>
+              {editingPostId && (
+                <button
+                  type="button"
+                  onClick={resetComposer}
+                  className="py-3 px-5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl transition text-sm cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
             </div>
           </form>
         </section>
@@ -1013,16 +1294,16 @@ export default function HiddenDashboardClient({
                 Published Articles Archive ({posts.length})
               </h2>
               <p className="text-xs text-slate-500">
-                All posts stored locally on disk in <code className="font-mono text-slate-700 font-bold">src/data/posts.json</code>
+                Synced live with your Supabase <code className="font-mono text-slate-700 font-bold">public.posts</code> database
               </p>
             </div>
           </div>
 
           {posts.length === 0 ? (
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 text-center text-slate-500 space-y-2">
-              <p className="text-sm font-bold text-slate-700">No articles currently in local storage.</p>
+              <p className="text-sm font-bold text-slate-700">No articles published yet.</p>
               <p className="text-xs text-slate-500">
-                Use the form above to compose and publish your first article.
+                Use the composer above to publish your first District 5 story.
               </p>
             </div>
           ) : (
@@ -1034,7 +1315,21 @@ export default function HiddenDashboardClient({
                 if (p.category === 'District 5') badgeColor = 'bg-emerald-100 text-emerald-900';
 
                 return (
-                  <div key={p.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 p-2 rounded-lg transition">
+                  <div
+                    key={p.id}
+                    className={`py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 rounded-lg transition ${
+                      editingPostId === p.id ? 'bg-amber-50/80 ring-1 ring-amber-300' : 'hover:bg-slate-50/60'
+                    }`}
+                  >
+                    {p.coverImage && (
+                      <div className="w-full sm:w-20 h-28 sm:h-16 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 flex-shrink-0">
+                        <img
+                          src={p.coverImage}
+                          alt={p.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 mb-1.5">
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${badgeColor}`}>
@@ -1116,6 +1411,16 @@ export default function HiddenDashboardClient({
                     </div>
 
                     <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
+                      <button
+                        type="button"
+                        onClick={() => startEditingPost(p)}
+                        className="px-3 py-1.5 bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white text-xs font-bold rounded-lg border border-amber-200 hover:border-amber-500 transition flex items-center gap-1 cursor-pointer"
+                        title="Edit Article"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+
                       <Link
                         href={`/post/${p.slug}`}
                         target="_blank"
@@ -1129,7 +1434,7 @@ export default function HiddenDashboardClient({
                       <button
                         onClick={() => handleDelete(p.id, p.title)}
                         className="px-3 py-1.5 bg-red-50 hover:bg-red-600 text-red-700 hover:text-white text-xs font-bold rounded-lg border border-red-200 hover:border-red-600 transition flex items-center gap-1 cursor-pointer"
-                        title="Delete from local storage"
+                        title="Delete from Supabase"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Delete</span>

@@ -145,10 +145,33 @@ export default async function PostPage({
 
           {/* Full Content Body */}
           {post.content && (
-            <div className="font-serif text-slate-800 text-base sm:text-lg leading-relaxed space-y-4 pt-2">
-              {post.content.split('\n\n').map((para, i) => (
-                <p key={i}>{para}</p>
-              ))}
+            <div className="font-serif text-slate-800 text-base sm:text-lg leading-relaxed space-y-5 pt-2">
+              {post.content.split(/\n\s*\n/).map((block, i) => {
+                const trimmed = block.trim();
+                const imgMatch = trimmed.match(/^!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/);
+                if (imgMatch) {
+                  const [, altText, imgUrl] = imgMatch;
+                  return (
+                    <figure key={i} className="my-4 rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+                      <img
+                        src={imgUrl}
+                        alt={altText || post.title}
+                        className="w-full max-h-[540px] object-cover"
+                      />
+                      {altText && altText !== 'Photo' && (
+                        <figcaption className="px-4 py-2 text-xs font-sans text-slate-500 italic bg-slate-50 border-t border-slate-100">
+                          {altText}
+                        </figcaption>
+                      )}
+                    </figure>
+                  );
+                }
+                return (
+                  <p key={i} className="whitespace-pre-line">
+                    {trimmed}
+                  </p>
+                );
+              })}
             </div>
           )}
 

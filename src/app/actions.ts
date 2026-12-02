@@ -185,6 +185,69 @@ export async function createPostAction(formData: FormData) {
   }
 }
 
+export async function updatePostAction(id: string, formData: FormData) {
+  const isAuthed = await checkAuth();
+  if (!isAuthed) {
+    return { success: false, error: 'Unauthorized. Please log in.' };
+  }
+
+  if (!id) {
+    return { success: false, error: 'Post ID is required.' };
+  }
+
+  const title = (formData.get('title') as string)?.trim();
+  const type = (formData.get('type') as PostType) || 'article';
+  const category = (formData.get('category') as Category) || 'District 5';
+  const barangay = (formData.get('barangay') as string)?.trim() || '';
+  const summary = (formData.get('summary') as string)?.trim() || '';
+  const content = (formData.get('content') as string)?.trim() || '';
+  const coverImage = (formData.get('coverImage') as string)?.trim() || '';
+  const sourceUrl = (formData.get('sourceUrl') as string)?.trim() || '';
+  const sourceName = (formData.get('sourceName') as string)?.trim() || '';
+  const rawEmbed = (formData.get('embedHtml') as string)?.trim() || '';
+  const embedHtml = formatMediaEmbed(rawEmbed);
+  const customDate = (formData.get('customDate') as string)?.trim() || '';
+
+  if (!title) {
+    return { success: false, error: 'Article headline is required.' };
+  }
+
+  try {
+    let createdAt: string | undefined = undefined;
+    if (customDate) {
+      const parsed = new Date(customDate);
+      if (!isNaN(parsed.getTime())) {
+        createdAt = parsed.toISOString();
+      }
+    }
+
+    const updated = await updatePost(id, {
+      type,
+      title,
+      category,
+      barangay,
+      summary,
+      content,
+      coverImage,
+      sourceUrl,
+      sourceName,
+      embedHtml,
+      ...(createdAt ? { createdAt } : {}),
+    });
+
+    if (!updated) {
+      return { success: false, error: 'Post not found.' };
+    }
+
+    revalidatePath('/');
+    revalidatePath('/qc5-desk-hidden');
+    revalidatePath(`/post/${updated.slug}`);
+    return { success: true, post: updated };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update post.' };
+  }
+}
+
 export async function updatePostDateAction(id: string, newDateString: string) {
   const isAuthed = await checkAuth();
   if (!isAuthed) {

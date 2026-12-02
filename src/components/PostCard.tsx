@@ -107,6 +107,12 @@ export default function PostCard({ post }: PostCardProps) {
           </p>
         )}
 
+        {post.coverImage && (
+          <Link href={`/post/${post.slug}`} className="block rounded-lg overflow-hidden mb-3 max-h-72 bg-slate-100">
+            <img src={post.coverImage} alt={post.title} className="w-full h-full object-cover hover:scale-101 transition duration-300" />
+          </Link>
+        )}
+
         {/* Video / Player Container */}
         {post.embedHtml && (
           <div className="my-3 rounded-xl overflow-hidden border border-slate-200 bg-slate-900/5 p-2 flex justify-center">

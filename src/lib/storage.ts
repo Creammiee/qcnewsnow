@@ -173,14 +173,14 @@ export async function updatePost(
     if (updates.slug !== undefined) rowUpdates.slug = updates.slug;
     if (updates.type !== undefined) rowUpdates.type = updates.type;
     if (updates.title !== undefined) rowUpdates.title = updates.title;
-    if (updates.summary !== undefined) rowUpdates.summary = updates.summary ?? null;
-    if (updates.content !== undefined) rowUpdates.content = updates.content ?? null;
+    if (updates.summary !== undefined) rowUpdates.summary = updates.summary || null;
+    if (updates.content !== undefined) rowUpdates.content = updates.content || null;
     if (updates.category !== undefined) rowUpdates.category = updates.category;
-    if (updates.barangay !== undefined) rowUpdates.barangay = updates.barangay ?? null;
-    if (updates.coverImage !== undefined) rowUpdates.cover_image = updates.coverImage ?? null;
-    if (updates.sourceUrl !== undefined) rowUpdates.source_url = updates.sourceUrl ?? null;
-    if (updates.sourceName !== undefined) rowUpdates.source_name = updates.sourceName ?? null;
-    if (updates.embedHtml !== undefined) rowUpdates.embed_html = updates.embedHtml ?? null;
+    if (updates.barangay !== undefined) rowUpdates.barangay = updates.barangay || null;
+    if (updates.coverImage !== undefined) rowUpdates.cover_image = updates.coverImage || null;
+    if (updates.sourceUrl !== undefined) rowUpdates.source_url = updates.sourceUrl || null;
+    if (updates.sourceName !== undefined) rowUpdates.source_name = updates.sourceName || null;
+    if (updates.embedHtml !== undefined) rowUpdates.embed_html = updates.embedHtml || null;
     if (updates.createdAt !== undefined) rowUpdates.created_at = updates.createdAt;
 
     const { data, error } = await supabase
